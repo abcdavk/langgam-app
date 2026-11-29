@@ -1,180 +1,274 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRef, useState } from "react";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { WebBadge } from "@/components/web-badge";
+import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
+const alphabet = Array.from({ length: 26 }, (_, index) =>
+  String.fromCharCode(65 + index),
+);
+
+const placeholderSongs = alphabet.map((letter) => ({
+  id: `song-${letter}`,
+  title: `${letter}`,
+}));
+
+export default function ExploreScreen() {
+  const [query, setQuery] = useState("");
+  const [activeLetter, setActiveLetter] = useState<string | null>(null);
+  const listRef = useRef<ScrollViewInstance | null>(null);
+  const sectionOffsets = useRef<Partial<Record<string, number>>>({});
   const theme = useTheme();
+  const normalizedQuery = query.trim().toLocaleLowerCase();
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
+  const songGroups = alphabet
+    .map((letter) => ({
+      letter,
+      songs: placeholderSongs.filter(
+        (song) =>
+          song.title.startsWith(letter) &&
+          song.title.toLocaleLowerCase().includes(normalizedQuery),
+      ),
+    }))
+    .filter((group) => group.songs.length > 0);
+
+  const availableLetters = new Set(songGroups.map((group) => group.letter));
+
+  function scrollToLetter(letter: string) {
+    const offset = sectionOffsets.current[letter];
+    if (offset !== undefined) {
+      listRef.current?.scrollTo({ y: offset, animated: true });
+    }
+  }
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
+    <ThemedView style={styles.container}>
+      <SafeAreaView style={styles.safeArea}>
+        <ThemedView style={styles.content}>
+          <ThemedView style={styles.header}>
+            <ThemedText type="subtitle">Jelajahi lagu</ThemedText>
+            <ThemedText themeColor="textSecondary">
+              Cari lagu langgam berdasarkan judul.
+            </ThemedText>
+          </ThemedView>
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
+          <ThemedView type="backgroundElement" style={styles.searchBar}>
+            <TextInput
+              accessibilityLabel="Cari lagu"
+              onChangeText={(text) => {
+                setQuery(text);
+                listRef.current?.scrollTo({ y: 0, animated: false });
+              }}
+              placeholder="Cari judul lagu"
+              placeholderTextColor={theme.textSecondary}
+              returnKeyType="search"
+              style={[styles.searchInput, { color: theme.text }]}
+              value={query}
+            />
+          </ThemedView>
+
+          <ThemedView style={styles.listAndIndex}>
+            <ScrollView
+              ref={listRef}
+              contentContainerStyle={styles.listContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {songGroups.length > 0 ? (
+                songGroups.map((group) => (
+                  <ThemedView
+                    key={group.letter}
+                    onLayout={(event) => {
+                      sectionOffsets.current[group.letter] =
+                        event.nativeEvent.layout.y;
+                    }}
+                    style={styles.songGroup}
+                  >
+                    <View style={styles.groupHeading}>
+                      <ThemedText type="smallBold">{group.letter}</ThemedText>
+                      <ThemedView
+                        type="backgroundSelected"
+                        style={styles.groupDivider}
+                      />
+                    </View>
+
+                    {group.songs.map((song) => (
+                      <ThemedView
+                        key={song.id}
+                        type="backgroundElement"
+                        style={styles.songCard}
+                      >
+                        <ThemedText type="default">{song.title}</ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary">
+                          Placeholder dulu
+                        </ThemedText>
+                      </ThemedView>
+                    ))}
+                  </ThemedView>
+                ))
+              ) : (
+                <ThemedView style={styles.emptyState}>
+                  <ThemedText type="default">Lagu tidak ditemukan</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Coba kata kunci lain.
+                  </ThemedText>
+                </ThemedView>
+              )}
+            </ScrollView>
+
+            <View
+              style={styles.alphabetIndex}
+              accessibilityLabel="Indeks alfabet"
+            >
+              {alphabet.map((letter) => {
+                const isAvailable = availableLetters.has(letter);
+
+                return (
+                  <Pressable
+                    key={letter}
+                    accessibilityLabel={`Lompat ke lagu huruf ${letter}`}
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      disabled: !isAvailable,
+                      selected: activeLetter === letter,
+                    }}
+                    disabled={!isAvailable}
+                    onPressIn={() => {
+                      setActiveLetter(letter);
+                      scrollToLetter(letter);
+                    }}
+                    onPressOut={() => setActiveLetter(null)}
+                    style={({ pressed }) => [
+                      styles.letterButton,
+                      activeLetter === letter && [
+                        styles.activeLetterButton,
+                        { backgroundColor: theme.backgroundSelected },
+                      ],
+                      pressed && styles.letterPressed,
+                    ]}
+                  >
+                    <ThemedText
+                      type="small"
+                      themeColor={isAvailable ? "text" : "textSecondary"}
+                      style={styles.letterText}
+                    >
+                      {letter}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ThemedView>
+
+          {Platform.OS === "web" && <WebBadge />}
         </ThemedView>
-
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
-
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+      </SafeAreaView>
+    </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
+  container: {
     flex: 1,
   },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+  safeArea: {
+    flex: 1,
+    paddingBottom: BottomTabInset,
+    alignItems: "center",
   },
-  container: {
+  content: {
+    flex: 1,
+    width: "100%",
     maxWidth: MaxContentWidth,
-    flexGrow: 1,
-  },
-  titleContainer: {
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.five,
     gap: Spacing.three,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
   },
-  centerText: {
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
+  header: {
     gap: Spacing.one,
-    alignItems: 'center',
   },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
+  searchBar: {
+    minHeight: 52,
+    justifyContent: "center",
+    paddingHorizontal: Spacing.three,
     borderRadius: Spacing.three,
-    marginTop: Spacing.two,
   },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+  searchInput: {
+    paddingVertical: Spacing.two,
+    fontSize: 16,
+  },
+  listAndIndex: {
+    // flex: 1,
+    minHeight: 0,
+    flexDirection: "row",
+    gap: Spacing.one,
+    paddingBottom: Spacing.six,
+  },
+  listContent: {
+    flexGrow: 1,
+    gap: Spacing.three,
+    paddingRight: Spacing.one,
+    paddingBottom: Spacing.one,
+  },
+  songGroup: {
+    gap: Spacing.two,
+  },
+  groupHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  groupDivider: {
+    flex: 1,
+    height: 1,
+  },
+  songCard: {
+    minHeight: 68,
+    justifyContent: "center",
+    gap: Spacing.half,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Spacing.three,
+  },
+  alphabetIndex: {
+    width: 20,
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  letterButton: {
+    flex: 1,
+    minHeight: 18,
+    width: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+  },
+  activeLetterButton: {
+    zIndex: 1,
+    transform: [{ scale: 1.5 }],
+  },
+  letterPressed: {
+    opacity: 0.6,
+  },
+  letterText: {
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: Spacing.six,
+    gap: Spacing.one,
   },
 });
