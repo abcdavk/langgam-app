@@ -1,18 +1,16 @@
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { WebBadge } from "@/components/web-badge";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
-
-const topSongs = [
-  { id: "song-1", title: "Judul lagu 1" },
-  { id: "song-2", title: "Judul lagu 2" },
-  { id: "song-3", title: "Judul lagu 3" },
-];
+import { useSongs } from "@/context/songs-context";
 
 export default function HomeScreen() {
+  const { featuredSongs } = useSongs();
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
@@ -32,25 +30,37 @@ export default function HomeScreen() {
               <ThemedText type="default">Lagu pilihan</ThemedText>
 
               <View style={styles.songList}>
-                {topSongs.map((song, index) => (
-                  <ThemedView
+                {featuredSongs.map((song, index) => (
+                  <Pressable
                     key={song.id}
-                    type="backgroundElement"
-                    style={styles.songCard}
+                    accessibilityLabel={`Buka lagu ${song.title}`}
+                    accessibilityRole="button"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/song/[id]",
+                        params: { id: song.id },
+                      })
+                    }
+                    style={({ pressed }) => [pressed && styles.pressed]}
                   >
                     <ThemedView
-                      type="backgroundSelected"
-                      style={styles.rankBadge}
+                      type="backgroundElement"
+                      style={styles.songCard}
                     >
-                      <ThemedText type="smallBold">{index + 1}</ThemedText>
+                      <ThemedView
+                        type="backgroundSelected"
+                        style={styles.rankBadge}
+                      >
+                        <ThemedText type="smallBold">{index + 1}</ThemedText>
+                      </ThemedView>
+                      <View style={styles.songInfo}>
+                        <ThemedText type="default">{song.title}</ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary">
+                          Placeholder
+                        </ThemedText>
+                      </View>
                     </ThemedView>
-                    <View style={styles.songInfo}>
-                      <ThemedText type="default">{song.title}</ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary">
-                        Placeholder
-                      </ThemedText>
-                    </View>
-                  </ThemedView>
+                  </Pressable>
                 ))}
               </View>
             </ThemedView>
@@ -89,11 +99,6 @@ const styles = StyleSheet.create({
   songSection: {
     gap: Spacing.three,
   },
-  sectionHeading: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
   songList: {
     gap: Spacing.two,
   },
@@ -115,5 +120,8 @@ const styles = StyleSheet.create({
   songInfo: {
     flex: 1,
     gap: Spacing.half,
+  },
+  pressed: {
+    opacity: 0.7,
   },
 });
