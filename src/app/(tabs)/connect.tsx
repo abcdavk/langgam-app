@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import {
@@ -265,18 +266,38 @@ export default function ConnectScreen() {
               <ThemedText type="code">{"'Sensor'"}</ThemedText> dan kabel merah
               ke input <ThemedText type="code">{"'LED'"}</ThemedText>.
             </ThemedText>
+            <Image
+              source={require("@/assets/images/tutorial/1.jpeg")}
+              contentFit="contain"
+              style={styles.imageTutorial}
+            />
           </Collapsible>
           <Collapsible title="Langkah 2: Hubungkan HP dengan Arduino">
             <ThemedText type="small">
               Hubungkan HP dengan Arduino Shield menggunakan kabel USB.
             </ThemedText>
+            <Image
+              source={require("@/assets/images/tutorial/2.jpeg")}
+              contentFit="contain"
+              style={styles.imageTutorial}
+            />
           </Collapsible>
           <Collapsible title="Langkah 3: Hubungkan dengan aplikasi">
             <ThemedText type="small">
               Tekan {'"Pindai perangkat USB"'}, lalu pilih perangkat yang
-              ditemukan dan izinkan akses USB. Setelah berhasil terhubung,
-              tekan tombol Lanjutkan untuk memilih lagu. Baud rate koneksi saat
-              ini 9600.
+              ditemukan dan izinkan akses USB. Setelah berhasil terhubung, tekan
+              tombol Lanjutkan untuk memilih lagu.
+            </ThemedText>
+            <Image
+              source={require("@/assets/images/tutorial/3.jpeg")}
+              contentFit="contain"
+              style={styles.imageTutorial}
+            />
+          </Collapsible>
+          <Collapsible title="Langkah 4: Upload lagu ke arduino">
+            <ThemedText type="small">
+              Tekan {'"Lanjutkan"'}, pilih lagu, lalu klik tombol upload.
+              Arduino sudah siap.
             </ThemedText>
           </Collapsible>
         </ThemedView>
@@ -362,19 +383,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
   },
-  collapsibleContent: {
-    alignItems: "center",
-  },
   imageTutorial: {
     width: "100%",
-    aspectRatio: 296 / 171,
+    aspectRatio: 3 / 4,
     borderRadius: Spacing.three,
     marginTop: Spacing.two,
-  },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: "center",
   },
 });
 
