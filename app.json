@@ -30,6 +30,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "./plugins/with-windows-cmake-object-paths",
       "expo-router",
       [
         "expo-file-system",
