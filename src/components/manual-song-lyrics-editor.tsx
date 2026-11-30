@@ -166,7 +166,7 @@ export function ManualSongLyricsEditor({
               if (chordError) setChordError(null);
             }}
             onSubmitEditing={handleAddChord}
-            placeholder="Contoh: Am"
+            placeholder="Contoh: 2"
             placeholderTextColor={theme.textSecondary}
             returnKeyType="done"
             style={[styles.input, { color: theme.text }]}
