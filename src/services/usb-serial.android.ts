@@ -1,27 +1,32 @@
-import {
-  Parity,
-  UsbSerialManager,
-} from "react-native-usb-serialport-for-android";
+import { NativeModules } from "react-native";
 
-import type {
-  UsbSerialConnection,
-  UsbSerialDevice,
+import {
+  type UsbSerialConnection,
+  type UsbSerialDevice,
 } from "@/services/usb-serial";
 
-export const isUsbSerialAvailable = true;
+const usbSerialModule: typeof import("react-native-usb-serialport-for-android") | null =
+  NativeModules.UsbSerialportForAndroid
+    // The package calls getConstants() at import time, so load it only when linked.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    ? require("react-native-usb-serialport-for-android")
+    : null;
+
+export const isUsbSerialAvailable = usbSerialModule !== null;
 
 export function listUsbDevices(): Promise<UsbSerialDevice[]> {
-  return UsbSerialManager.list();
+  return getUsbSerialModule().UsbSerialManager.list();
 }
 
 export function requestUsbPermission(deviceId: number): Promise<boolean> {
-  return UsbSerialManager.tryRequestPermission(deviceId);
+  return getUsbSerialModule().UsbSerialManager.tryRequestPermission(deviceId);
 }
 
 export async function connectUsbDevice(
   deviceId: number,
   baudRate: number,
 ): Promise<UsbSerialConnection> {
+  const { Parity, UsbSerialManager } = getUsbSerialModule();
   const serial = await UsbSerialManager.open(deviceId, {
     baudRate,
     dataBits: 8,
@@ -44,4 +49,14 @@ export async function connectUsbDevice(
       await serial.close();
     },
   };
+}
+
+function getUsbSerialModule() {
+  if (!usbSerialModule) {
+    throw new Error(
+      "USB serial requires an Android build that includes the USB serial module.",
+    );
+  }
+
+  return usbSerialModule;
 }
