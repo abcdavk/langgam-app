@@ -29,6 +29,35 @@ Serial USB didukung di Android menggunakan kabel USB OTG. Fitur ini memerlukan b
 
 Koneksi menggunakan baud rate 9600. Karena itu, sketch Arduino harus menginisialisasi serial dengan `Serial.begin(9600)` dan mengirim data menggunakan `Serial.print` atau `Serial.println`.
 
+Data yang di upload dari aplikasi ke Arduino berupa array angka, sehingga Arduino tidak memerlukan pemrosesan tambahan yang memberatkan sistem. Properti `id`, `title`, `createdAt` dan `lyrics`, serta `chords.position` diabaikan.
+
+Dari:
+
+```json
+//...
+"chords": [
+  {
+    "position": 0,
+    "name": "6"
+  },
+  {
+    "position": 4,
+    "name": "5"
+  },
+  {
+    "position": 5,
+    "name": "6"
+  }
+]
+//...
+```
+
+Menjadi:
+
+```cpp
+[6, 5, 6]
+```
+
 ## Penyimpanan lagu dan format JSON
 
 Aplikasi menyimpan daftar lagu dalam file `songs.json` berversi yang dapat dibaca manusia, di direktori dokumen privat aplikasi. Build web menggunakan penyimpanan lokal browser. Lagu disimpan sebelum perubahan ditampilkan dalam daftar, sehingga kegagalan penyimpanan akan dilaporkan dan perubahan tidak hilang tanpa pemberitahuan.
