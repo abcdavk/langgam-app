@@ -1,5 +1,7 @@
 # Langgam
 
+![App Icon](/assets/images/icon-circular.png)
+
 Langgam adalah aplikasi mobile untuk membaca dan mengedit notasi gamelan dengan mudah, atau hubungkan dengan Arduino [Langgamed](https://github.com/abcdavk/langgamed) untuk berlatih!
 
 Aplikasi ditargetkan khusus untuk **Android**.
