@@ -1,41 +1,39 @@
-# Welcome to your Expo app 👋
+# Langgam
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Langgam adalah aplikasi mobile untuk membaca dan mengedit notasi gamelan dengan mudah. Langgam juga dapat terhubung dengan Arduino Shield Piezo yang didukung.
 
-## Get started
+## Untuk Pengembang
 
-1. Install dependencies
+1. Instal dependensi
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Jalankan aplikasi
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+Opsi untuk menjalankan aplikasi selama pengembangan:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- [Build pengembangan](https://docs.expo.dev/develop/development-builds/introduction/)
+- [Emulator Android](https://docs.expo.dev/workflow/android-studio-emulator/)
+- [Simulator iOS](https://docs.expo.dev/workflow/ios-simulator/)
+- [Expo Go](https://expo.dev/go)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Serial USB (Arduino Uno R3)
 
-## USB serial (Arduino Uno R3)
+Serial USB didukung di Android menggunakan kabel USB OTG. Fitur ini memerlukan build pengembangan native; Expo Go, iOS, dan web tidak didukung. Build aplikasi Android dengan `npx expo run:android` atau build pengembangan EAS, lalu gunakan tab **Hubungkan** untuk memindai board dan memberikan izin akses USB.
 
-USB serial is supported on Android with a USB OTG cable. It requires a native development build; Expo Go, iOS, and web are not supported. Build the Android app with `npx expo run:android` or an EAS development build, then use the **Hubungkan** tab to scan for the board and grant USB access.
+Koneksi menggunakan baud rate 9600. Karena itu, sketch Arduino harus menginisialisasi serial dengan `Serial.begin(9600)` dan mengirim data menggunakan `Serial.print` atau `Serial.println`.
 
-The connection uses 9600 baud, so the Arduino sketch should initialize serial with `Serial.begin(9600)` and send data with `Serial.print` or `Serial.println`.
+## Penyimpanan lagu dan format JSON
 
-## Song storage and JSON format
+Aplikasi menyimpan daftar lagu dalam file `songs.json` berversi yang dapat dibaca manusia, di direktori dokumen privat aplikasi. Build web menggunakan penyimpanan lokal browser. Lagu disimpan sebelum perubahan ditampilkan dalam daftar, sehingga kegagalan penyimpanan akan dilaporkan dan perubahan tidak hilang tanpa pemberitahuan.
 
-The app stores its song list in a versioned, human-readable `songs.json` file in the app's private documents directory. Web builds use browser local storage. Songs are saved before changes appear in the list, so failed writes are reported instead of silently losing edits.
-
-The JSON contains a `version` and a `songs` array. Each song has an `id`, `title`, optional `lyrics` and `notes`, and optional `chords` entries with a character `position` and chord `name`:
+JSON berisi `version` dan array `songs`. Setiap lagu memiliki `id`, `title`, `lyrics` dan `notes` (opsional), serta entri `chords` (opsional) yang berisi `position` karakter dan `name` kord:
 
 ```json
 {
@@ -45,42 +43,42 @@ The JSON contains a `version` and a `songs` array. Each song has an `id`, `title
       "id": "song-123",
       "title": "Bengawan Solo",
       "lyrics": "Bengawan Solo\nRiwayatmu ini",
-      "chords": [{ "position": 0, "name": "Am" }]
+      "chords": [{ "position": 0, "name": "2" }]
     }
   ]
 }
 ```
 
-Chord positions are zero-based character offsets in the lyrics. Importing a valid file replaces the current song list after confirmation.
+Posisi kord dihitung dari nol berdasarkan offset karakter dalam lirik. Setelah dikonfirmasi, mengimpor file yang valid akan menggantikan daftar lagu saat ini.
 
-Private app storage does not require broad file permissions. Use **Ekspor JSON** to choose a folder through the system picker, or **Impor JSON** to select a file. On iOS, the app's documents directory is also available in Files.
+Penyimpanan privat aplikasi tidak memerlukan izin akses file yang luas. Gunakan **Ekspor JSON** untuk memilih folder melalui pemilih folder sistem, atau **Impor JSON** untuk memilih file. Di iOS, direktori dokumen aplikasi juga tersedia di aplikasi Files.
 
-## Get a fresh project
+## Menyiapkan proyek baru
 
-When you're ready, run:
+Jika ingin memulai dari proyek baru, jalankan:
 
 ```bash
 npm run reset-project
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Perintah ini akan memindahkan kode awal ke direktori **example** dan membuat direktori **src/app** kosong untuk memulai pengembangan.
 
-### Other setup steps
+### Langkah penyiapan lainnya
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+- Untuk menyiapkan ESLint, jalankan `npx expo lint` atau ikuti panduan ["Menggunakan ESLint dan Prettier"](https://docs.expo.dev/guides/using-eslint/)
+- Untuk menyiapkan pengujian unit, ikuti panduan ["Pengujian unit dengan Jest"](https://docs.expo.dev/develop/unit-testing/)
+- Pelajari konfigurasi TypeScript pada template ini melalui panduan ["Menggunakan TypeScript"](https://docs.expo.dev/guides/typescript/)
 
-## Learn more
+## Pelajari lebih lanjut
 
-To learn more about developing your project with Expo, look at the following resources:
+Untuk mempelajari lebih lanjut pengembangan proyek dengan Expo, kunjungi sumber berikut:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- [Dokumentasi Expo](https://docs.expo.dev/): Pelajari dasar-dasar Expo atau topik lanjutan melalui [panduan](https://docs.expo.dev/guides).
+- [Tutorial Learn Expo](https://docs.expo.dev/tutorial/introduction/): Ikuti tutorial langkah demi langkah untuk membuat proyek yang berjalan di Android, iOS, dan web.
 
-## Join the community
+## Bergabung dengan komunitas
 
-Join our community of developers creating universal apps.
+Bergabunglah dengan komunitas pengembang aplikasi universal.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Expo di GitHub](https://github.com/expo/expo): Lihat platform sumber terbuka Expo dan ikut berkontribusi.
+- [Komunitas Discord](https://chat.expo.dev): Berbincang dengan pengguna Expo dan ajukan pertanyaan.
