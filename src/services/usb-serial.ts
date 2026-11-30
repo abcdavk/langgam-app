@@ -11,6 +11,7 @@ export interface UsbSerialSubscription {
 export interface UsbSerialConnection {
   readonly deviceId: number;
   addDataListener(listener: (data: Uint8Array) => void): UsbSerialSubscription;
+  sendData(data: readonly number[]): Promise<void>;
   disconnect(): Promise<void>;
 }
 

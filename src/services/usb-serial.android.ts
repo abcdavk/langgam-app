@@ -40,6 +40,21 @@ export async function connectUsbDevice(
         listener(bytes);
       });
     },
+    async sendData(data) {
+      if (data.length === 0) {
+        throw new Error("Tidak ada angka notasi untuk dikirim.");
+      }
+
+      const hexData = data
+        .map((value) => {
+          if (!Number.isInteger(value) || value < 0 || value > 255) {
+            throw new RangeError(`Nilai serial di luar rentang byte: ${value}`);
+          }
+          return value.toString(16).padStart(2, "0");
+        })
+        .join("");
+      await serial.send(hexData);
+    },
     async disconnect() {
       await serial.close();
     },

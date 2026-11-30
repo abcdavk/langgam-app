@@ -5,6 +5,7 @@ import { useColorScheme } from "react-native";
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { Colors } from "@/constants/theme";
 import { SongsProvider } from "@/context/songs-context";
+import { UsbSerialProvider } from "@/context/usb-serial-context";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,23 +21,25 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       <SongsProvider>
-        <AnimatedSplashOverlay />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor },
-          }}
-        >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="song/[id]"
-            options={{
-              headerShown: true,
-              title: "Detail Lagu",
-              headerBackTitle: "Kembali",
+        <UsbSerialProvider>
+          <AnimatedSplashOverlay />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor },
             }}
-          />
-        </Stack>
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="song/[id]"
+              options={{
+                headerShown: true,
+                title: "Detail Lagu",
+                headerBackTitle: "Kembali",
+              }}
+            />
+          </Stack>
+        </UsbSerialProvider>
       </SongsProvider>
     </ThemeProvider>
   );

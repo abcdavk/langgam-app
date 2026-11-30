@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { router } from "expo-router";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -13,21 +14,18 @@ import { ThemedView } from "@/components/themed-view";
 import { Collapsible } from "@/components/ui/collapsible";
 import { WebBadge } from "@/components/web-badge";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import { useUsbSerial } from "@/context/usb-serial-context";
 import { useTheme } from "@/hooks/use-theme";
 import {
   connectUsbDevice,
   isUsbSerialAvailable,
   listUsbDevices,
   requestUsbPermission,
-  type UsbSerialConnection,
   type UsbSerialDevice,
 } from "@/services/usb-serial";
 
 export default function ConnectScreen() {
   const [devices, setDevices] = useState<UsbSerialDevice[]>([]);
-  const [connection, setConnection] = useState<UsbSerialConnection | null>(
-    null,
-  );
   const [scanning, setScanning] = useState(false);
   const [connectingDeviceId, setConnectingDeviceId] = useState<number | null>(
     null,
@@ -37,10 +35,9 @@ export default function ConnectScreen() {
       ? "Pindai perangkat USB untuk memulai."
       : "USB serial hanya tersedia di Android dengan development build.",
   );
-  const [receivedData, setReceivedData] = useState("");
-  const connectionRef = useRef<UsbSerialConnection | null>(null);
-  const subscriptionsRef = useRef<{ remove(): void }[]>([]);
   const connectingRef = useRef(false);
+  const { connection, receivedData, attachConnection, disconnect } =
+    useUsbSerial();
 
   const safeAreaInsets = useSafeAreaInsets();
   const insets = {
@@ -61,23 +58,6 @@ export default function ConnectScreen() {
       paddingBottom: Spacing.four,
     },
   });
-
-  useEffect(
-    () => () => {
-      subscriptionsRef.current.forEach((subscription) => subscription.remove());
-      subscriptionsRef.current = [];
-      const activeConnection = connectionRef.current;
-      connectionRef.current = null;
-      if (activeConnection) {
-        void activeConnection
-          .disconnect()
-          .catch((error) =>
-            console.error("Gagal menutup koneksi USB:", error),
-          );
-      }
-    },
-    [],
-  );
 
   const scanDevices = async () => {
     if (!isUsbSerialAvailable) {
@@ -105,13 +85,12 @@ export default function ConnectScreen() {
   };
 
   const connectDevice = async (device: UsbSerialDevice) => {
-    if (connectingRef.current || connectionRef.current) {
+    if (connectingRef.current || connection) {
       return;
     }
 
     connectingRef.current = true;
     setConnectingDeviceId(device.deviceId);
-    setReceivedData("");
     setStatus("Meminta izin akses USB...");
     try {
       const permissionGranted = await requestUsbPermission(device.deviceId);
@@ -124,20 +103,7 @@ export default function ConnectScreen() {
 
       setStatus("Menghubungkan ke perangkat...");
       const activeConnection = await connectUsbDevice(device.deviceId, 9600);
-      connectionRef.current = activeConnection;
-      subscriptionsRef.current = [
-        activeConnection.addDataListener((data) => {
-          const text = Array.from(data, (byte) =>
-            String.fromCharCode(byte),
-          ).join("");
-          if (text) {
-            setReceivedData((previousData) =>
-              `${previousData}${text}`.slice(-4000),
-            );
-          }
-        }),
-      ];
-      setConnection(activeConnection);
+      attachConnection(activeConnection);
       setStatus(
         `Terhubung ke perangkat USB ${device.deviceId} pada 9600 baud.`,
       );
@@ -150,17 +116,12 @@ export default function ConnectScreen() {
   };
 
   const disconnectDevice = async () => {
-    const activeConnection = connectionRef.current;
-    if (!activeConnection) {
+    if (!connection) {
       return;
     }
 
-    subscriptionsRef.current.forEach((subscription) => subscription.remove());
-    subscriptionsRef.current = [];
-    connectionRef.current = null;
-    setConnection(null);
     try {
-      await activeConnection.disconnect();
+      await disconnect();
       setStatus("Koneksi USB diputus.");
     } catch (error) {
       setStatus(`Gagal memutus koneksi USB: ${getErrorMessage(error)}`);
@@ -182,23 +143,50 @@ export default function ConnectScreen() {
           </ThemedText>
 
           <ThemedView type="backgroundElement" style={styles.connectionCard}>
-            <ThemedText type="small">{status}</ThemedText>
+            <ThemedText type="small">
+              {connection
+                ? `Terhubung ke perangkat USB ${connection.deviceId} pada 9600 baud.`
+                : status}
+            </ThemedText>
             <Pressable
               accessibilityRole="button"
               onPress={scanDevices}
-              disabled={scanning || connectingDeviceId !== null}
+              disabled={
+                scanning || connectingDeviceId !== null || connection !== null
+              }
               style={({ pressed }) => [
                 styles.actionButton,
                 (pressed || scanning) && styles.pressed,
-                (scanning || connectingDeviceId !== null) &&
+                (scanning ||
+                  connectingDeviceId !== null ||
+                  connection !== null) &&
                   styles.disabledButton,
               ]}
             >
               <ThemedText type="smallBold" style={styles.actionButtonText}>
-                {scanning ? "Memindai..." : "Pindai perangkat USB"}
+                {scanning
+                  ? "Memindai..."
+                  : connection
+                    ? "Berhasil terhubung"
+                    : "Pindai perangkat USB"}
               </ThemedText>
               {scanning && <ActivityIndicator color="#ffffff" size="small" />}
             </Pressable>
+
+            {connection && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/(tabs)/explore")}
+                style={({ pressed }) => [
+                  styles.continueButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <ThemedText type="smallBold" style={styles.actionButtonText}>
+                  Lanjutkan
+                </ThemedText>
+              </Pressable>
+            )}
 
             {devices.map((device) => (
               <ThemedView
@@ -286,7 +274,9 @@ export default function ConnectScreen() {
           <Collapsible title="Langkah 3: Hubungkan dengan aplikasi">
             <ThemedText type="small">
               Tekan {'"Pindai perangkat USB"'}, lalu pilih perangkat yang
-              ditemukan dan izinkan akses USB. Baud rate koneksi saat ini 9600.
+              ditemukan dan izinkan akses USB. Setelah berhasil terhubung,
+              tekan tombol Lanjutkan untuk memilih lagu. Baud rate koneksi saat
+              ini 9600.
             </ThemedText>
           </Collapsible>
         </ThemedView>
@@ -340,6 +330,16 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     alignItems: "center",
     backgroundColor: "#1d4ed8",
+  },
+  continueButton: {
+    flexDirection: "row",
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Spacing.three,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#15803d",
   },
   actionButtonText: {
     color: "#ffffff",
