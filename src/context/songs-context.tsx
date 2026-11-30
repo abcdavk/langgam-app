@@ -8,6 +8,8 @@ import {
   type PropsWithChildren,
 } from "react";
 
+import bundledSongFile from "../../langgam.json";
+
 import { readStoredSongs, writeStoredSongs } from "@/services/song-storage";
 
 export type Song = {
@@ -39,7 +41,6 @@ type SongStorageResult = { ok: true } | { ok: false; error: string };
 
 type SongsContextValue = {
   songs: Song[];
-  featuredSongs: Song[];
   isLoading: boolean;
   storageError: string | null;
   getSongById: (id: string) => Song | undefined;
@@ -61,21 +62,36 @@ export const ALPHABET = Array.from({ length: 26 }, (_, index) =>
   String.fromCharCode(65 + index),
 );
 
-const initialFeaturedSongs: Song[] = [
-  { id: "featured-1", title: "Judul lagu 1" },
-  { id: "featured-2", title: "Judul lagu 2" },
-  { id: "featured-3", title: "Judul lagu 3" },
-];
-
-const initialSongs: Song[] = ALPHABET.map((letter) => ({
-  id: `song-${letter}`,
-  title: letter,
+const initialSongs: Song[] = bundledSongFile.songs.map((song) => ({
+  ...song,
+  isCustom: false,
 }));
 
 const SongsContext = createContext<SongsContextValue | null>(null);
 
 function normalizeTitle(rawTitle: string) {
   return rawTitle.trim().replace(/\s+/g, " ");
+}
+
+function migrateLegacyAlphabetSongs(songs: Song[]) {
+  const remainingSongs = songs.filter(
+    (song) => !/^song-[A-Z]$/.test(song.id) || song.isCustom,
+  );
+  if (remainingSongs.length === songs.length) {
+    return songs;
+  }
+
+  const existingIds = new Set(remainingSongs.map((song) => song.id));
+  const existingTitles = new Set(
+    remainingSongs.map((song) => normalizeTitle(song.title).toLocaleLowerCase()),
+  );
+  const missingBundledSongs = initialSongs.filter(
+    (song) =>
+      !existingIds.has(song.id) &&
+      !existingTitles.has(normalizeTitle(song.title).toLocaleLowerCase()),
+  );
+
+  return [...missingBundledSongs, ...remainingSongs];
 }
 
 function getStorageError(action: string, error: unknown) {
@@ -99,14 +115,23 @@ export function SongsProvider({ children }: PropsWithChildren) {
       try {
         const storedSongs = await readStoredSongs();
         if (!cancelled) {
-          const nextSongs = storedSongs ?? initialSongs;
+          const nextSongs =
+            storedSongs === null
+              ? initialSongs
+              : migrateLegacyAlphabetSongs(storedSongs);
           songsRef.current = nextSongs;
           setSongs(nextSongs);
+          if (storedSongs !== null && nextSongs !== storedSongs) {
+            await writeStoredSongs(nextSongs);
+            if (cancelled) {
+              return;
+            }
+          }
         }
       } catch (error) {
         if (!cancelled) {
           loadFailedRef.current = true;
-          setStorageError(getStorageError("Tidak dapat membaca file lagu", error));
+          setStorageError(getStorageError("Tidak dapat memuat file lagu", error));
         }
       } finally {
         if (!cancelled) {
@@ -262,10 +287,7 @@ export function SongsProvider({ children }: PropsWithChildren) {
   }
 
   function getSongById(id: string) {
-    return (
-      songsRef.current.find((song) => song.id === id) ??
-      initialFeaturedSongs.find((song) => song.id === id)
-    );
+    return songsRef.current.find((song) => song.id === id);
   }
 
   const markSongSelected = useCallback((id: string) => {
@@ -296,7 +318,6 @@ export function SongsProvider({ children }: PropsWithChildren) {
     <SongsContext.Provider
       value={{
         songs,
-        featuredSongs: initialFeaturedSongs,
         isLoading,
         storageError,
         getSongById,

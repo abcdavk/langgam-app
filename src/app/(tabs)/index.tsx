@@ -85,7 +85,7 @@ export default function HomeScreen() {
                 </ThemedText>
                 <ThemedText type="title">{songs.length}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {customSongCount} lagu buatanmu
+                  {customSongCount} lagu ditambahkan
                 </ThemedText>
               </View>
               <Pressable
@@ -230,7 +230,7 @@ export default function HomeScreen() {
                           <ThemedText type="default">{song.title}</ThemedText>
                           <ThemedText type="small" themeColor="textSecondary">
                             {formatActivityDate(song.createdAt) ??
-                              "Lagu buatanmu"}
+                              "Lagu ditambahkan"}
                           </ThemedText>
                         </View>
                         <SymbolView

@@ -149,7 +149,7 @@ export default function ExploreScreen() {
                         >
                           <ThemedText type="default">{song.title}</ThemedText>
                           <ThemedText type="small" themeColor="textSecondary">
-                            {song.isCustom ? "Lagu baru" : "Placeholder dulu"}
+                            {song.isCustom ? "Lagu baru" : "Disediakan aplikasi"}
                           </ThemedText>
                         </ThemedView>
                       </Pressable>

@@ -13,10 +13,8 @@ import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
 import { useSongs } from "@/context/songs-context";
 import { useTheme } from "@/hooks/use-theme";
-import {
-  exportSongFile,
-  importSongFile,
-} from "@/services/song-file-transfer";
+import { exportSongFile, importSongFile } from "@/services/song-file-transfer";
+import { SymbolView } from "expo-symbols";
 
 function confirmImport() {
   const message =
@@ -110,7 +108,21 @@ export function SongFileActions() {
             (pressed || isLoading || isBusy) && styles.pressed,
           ]}
         >
-          <ThemedText type="smallBold">Ekspor JSON</ThemedText>
+          <View
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              gap: 3,
+              alignItems: "center",
+            }}
+          >
+            <SymbolView
+              name={{ ios: "arrow.up", android: "upload", web: "upload" }}
+              size={24}
+              tintColor={theme.text}
+            />
+            <ThemedText type="smallBold">Ekspor</ThemedText>
+          </View>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -123,7 +135,21 @@ export function SongFileActions() {
             (pressed || isLoading || isBusy) && styles.pressed,
           ]}
         >
-          <ThemedText type="smallBold">Impor JSON</ThemedText>
+          <View
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              gap: 3,
+              alignItems: "center",
+            }}
+          >
+            <SymbolView
+              name={{ ios: "arrow.down", android: "download", web: "download" }}
+              size={24}
+              tintColor={theme.text}
+            />
+            <ThemedText type="smallBold">Impor</ThemedText>
+          </View>
         </Pressable>
         {isBusy && <ActivityIndicator color={theme.textSecondary} />}
       </View>

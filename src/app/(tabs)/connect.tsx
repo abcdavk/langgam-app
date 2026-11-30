@@ -262,12 +262,16 @@ export default function ConnectScreen() {
           <ThemedText type="subtitle">Tutorial</ThemedText>
           <Collapsible title="Langkah 1: Siapkan Arduino Shield">
             <ThemedText type="small">
-              Hubungkan kabel hitam ke input{" "}
-              <ThemedText type="code">{"'Sensor'"}</ThemedText> dan kabel merah
-              ke input <ThemedText type="code">{"'LED'"}</ThemedText>.
+              Hubungkan kabel hitam ke input {'"Sensor"'} dan kabel merah ke
+              input {'"LED"'}.
             </ThemedText>
             <Image
               source={require("@/assets/images/tutorial/1.jpeg")}
+              contentFit="contain"
+              style={styles.imageTutorial}
+            />
+            <Image
+              source={require("@/assets/images/tutorial/2.jpeg")}
               contentFit="contain"
               style={styles.imageTutorial}
             />
@@ -277,8 +281,8 @@ export default function ConnectScreen() {
               Hubungkan HP dengan Arduino Shield menggunakan kabel USB.
             </ThemedText>
             <Image
-              source={require("@/assets/images/tutorial/2.jpeg")}
-              contentFit="contain"
+              source={require("@/assets/images/tutorial/3.jpeg")}
+              contentFit="cover"
               style={styles.imageTutorial}
             />
           </Collapsible>
@@ -288,11 +292,6 @@ export default function ConnectScreen() {
               ditemukan dan izinkan akses USB. Setelah berhasil terhubung, tekan
               tombol Lanjutkan untuk memilih lagu.
             </ThemedText>
-            <Image
-              source={require("@/assets/images/tutorial/3.jpeg")}
-              contentFit="contain"
-              style={styles.imageTutorial}
-            />
           </Collapsible>
           <Collapsible title="Langkah 4: Upload lagu ke arduino">
             <ThemedText type="small">
