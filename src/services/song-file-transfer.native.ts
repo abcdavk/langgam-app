@@ -1,5 +1,6 @@
 import { Directory, File } from "expo-file-system";
 import * as DocumentPicker from "expo-document-picker";
+import { Platform } from "react-native";
 
 import type { Song } from "@/context/songs-context";
 import { parseSongFile, serializeSongFile } from "@/services/song-file-format";
@@ -22,12 +23,13 @@ export async function exportSongFile(songs: Song[]) {
 export async function importSongFile() {
   const result = await DocumentPicker.getDocumentAsync({
     type: "application/json",
-    copyToCacheDirectory: true,
+    // Keep Android's picker-granted content URI inside Expo Go's app sandbox.
+    copyToCacheDirectory: Platform.OS !== "android",
   });
   if (result.canceled) {
     return null;
   }
 
   const file = new File(result.assets[0].uri);
-  return parseSongFile(await file.text());
+  return parseSongFile(file.textSync());
 }

@@ -34,7 +34,7 @@ export default function ConnectScreen() {
   const [status, setStatus] = useState(
     isUsbSerialAvailable
       ? "Pindai perangkat USB untuk memulai."
-      : "USB serial hanya tersedia di Android dengan development build.",
+      : "USB serial hanya tersedia di build Android yang menyertakan modul USB; Expo Go tidak didukung.",
   );
   const connectingRef = useRef(false);
   const { connection, receivedData, attachConnection, disconnect } =
@@ -63,7 +63,7 @@ export default function ConnectScreen() {
   const scanDevices = async () => {
     if (!isUsbSerialAvailable) {
       setStatus(
-        "USB serial membutuhkan perangkat Android dengan development build; Expo Go tidak didukung.",
+        "USB serial membutuhkan build Android yang menyertakan modul USB; Expo Go tidak didukung.",
       );
       return;
     }
