@@ -45,7 +45,7 @@ export default function ConnectScreen() {
           </ThemedText>
 
           {/* Connect btn */}
-          <ExternalLink href="/" asChild>
+          <ExternalLink href="/index" asChild>
             <Pressable style={({ pressed }) => pressed && styles.pressed}>
               <ThemedView type="backgroundElement" style={styles.linkButton}>
                 <ThemedText type="link">Hubungkan perangkat</ThemedText>
