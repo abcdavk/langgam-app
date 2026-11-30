@@ -1,11 +1,3 @@
-import {
-  connect as connectUsb,
-  isAvailable,
-  listDevices,
-  requestPermission,
-  type UsbSerialConnection,
-  type UsbSerialDevice,
-} from "expo-usb-serial";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -22,6 +14,14 @@ import { Collapsible } from "@/components/ui/collapsible";
 import { WebBadge } from "@/components/web-badge";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import {
+  connectUsbDevice,
+  isUsbSerialAvailable,
+  listUsbDevices,
+  requestUsbPermission,
+  type UsbSerialConnection,
+  type UsbSerialDevice,
+} from "@/services/usb-serial";
 
 export default function ConnectScreen() {
   const [devices, setDevices] = useState<UsbSerialDevice[]>([]);
@@ -33,7 +33,7 @@ export default function ConnectScreen() {
     null,
   );
   const [status, setStatus] = useState(
-    isAvailable
+    isUsbSerialAvailable
       ? "Pindai perangkat USB untuk memulai."
       : "USB serial hanya tersedia di Android dengan development build.",
   );
@@ -67,16 +67,20 @@ export default function ConnectScreen() {
       subscriptionsRef.current.forEach((subscription) => subscription.remove());
       subscriptionsRef.current = [];
       const activeConnection = connectionRef.current;
-      if (activeConnection?.isConnected()) {
-        activeConnection.disconnect();
-      }
       connectionRef.current = null;
+      if (activeConnection) {
+        void activeConnection
+          .disconnect()
+          .catch((error) =>
+            console.error("Gagal menutup koneksi USB:", error),
+          );
+      }
     },
     [],
   );
 
   const scanDevices = async () => {
-    if (!isAvailable) {
+    if (!isUsbSerialAvailable) {
       setStatus(
         "USB serial membutuhkan perangkat Android dengan development build; Expo Go tidak didukung.",
       );
@@ -86,12 +90,12 @@ export default function ConnectScreen() {
     setScanning(true);
     setStatus("Memindai perangkat USB...");
     try {
-      const foundDevices = await listDevices();
+      const foundDevices = await listUsbDevices();
       setDevices(foundDevices);
       setStatus(
         foundDevices.length > 0
-          ? `${foundDevices.length} perangkat serial USB ditemukan.`
-          : "Tidak ada perangkat serial yang ditemukan. Periksa kabel USB OTG.",
+          ? `${foundDevices.length} perangkat USB ditemukan.`
+          : "Tidak ada perangkat USB yang ditemukan. Periksa kabel USB OTG.",
       );
     } catch (error) {
       setStatus(`Gagal memindai perangkat: ${getErrorMessage(error)}`);
@@ -110,19 +114,16 @@ export default function ConnectScreen() {
     setReceivedData("");
     setStatus("Meminta izin akses USB...");
     try {
-      const permissionGranted = await requestPermission({
-        deviceId: device.deviceId,
-      });
+      const permissionGranted = await requestUsbPermission(device.deviceId);
       if (!permissionGranted) {
-        setStatus("Izin akses USB ditolak.");
+        setStatus(
+          "Permintaan izin USB dikirim. Izinkan pada dialog Android, lalu tekan Hubungkan lagi.",
+        );
         return;
       }
 
       setStatus("Menghubungkan ke perangkat...");
-      const activeConnection = await connectUsb({
-        deviceId: device.deviceId,
-        options: { baudRate: 9600 },
-      });
+      const activeConnection = await connectUsbDevice(device.deviceId, 9600);
       connectionRef.current = activeConnection;
       subscriptionsRef.current = [
         activeConnection.addDataListener((data) => {
@@ -135,23 +136,10 @@ export default function ConnectScreen() {
             );
           }
         }),
-        activeConnection.addErrorListener((error) => {
-          if (error.code === "ERR_USB_DISCONNECTED") {
-            subscriptionsRef.current.forEach((subscription) =>
-              subscription.remove(),
-            );
-            subscriptionsRef.current = [];
-            connectionRef.current = null;
-            setConnection(null);
-            setStatus("Perangkat USB terputus.");
-          } else {
-            setStatus(`Kesalahan USB: ${error.message}`);
-          }
-        }),
       ];
       setConnection(activeConnection);
       setStatus(
-        `Terhubung ke ${device.productName ?? device.driverName} pada 9600 baud.`,
+        `Terhubung ke perangkat USB ${device.deviceId} pada 9600 baud.`,
       );
     } catch (error) {
       setStatus(`Gagal menghubungkan perangkat: ${getErrorMessage(error)}`);
@@ -161,7 +149,7 @@ export default function ConnectScreen() {
     }
   };
 
-  const disconnectDevice = () => {
+  const disconnectDevice = async () => {
     const activeConnection = connectionRef.current;
     if (!activeConnection) {
       return;
@@ -172,7 +160,7 @@ export default function ConnectScreen() {
     connectionRef.current = null;
     setConnection(null);
     try {
-      activeConnection.disconnect();
+      await activeConnection.disconnect();
       setStatus("Koneksi USB diputus.");
     } catch (error) {
       setStatus(`Gagal memutus koneksi USB: ${getErrorMessage(error)}`);
@@ -219,16 +207,10 @@ export default function ConnectScreen() {
                 style={styles.deviceCard}
               >
                 <ThemedText type="smallBold">
-                  {device.productName ?? device.driverName}
+                  Perangkat USB {device.deviceId}
                 </ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {device.manufacturerName
-                    ? `${device.manufacturerName} · `
-                    : ""}
                   VID {device.vendorId} / PID {device.productId}
-                </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {device.driverName} · {device.portCount} port
                 </ThemedText>
                 {connection?.deviceId === device.deviceId ? (
                   <Pressable

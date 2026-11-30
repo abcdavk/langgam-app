@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "langgam-app",
+    "name": "Langgam",
     "slug": "langgam-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -17,7 +17,13 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.INTERNET"
+      ],
+      "package": "com.abcdavk.langgamapp"
     },
     "web": {
       "output": "server",
@@ -33,16 +39,10 @@
         }
       ],
       [
-        "expo-usb-serial",
-        {
-          "autoLaunchOnConnect": false
-        }
-      ],
-      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/android-icon-foreground.png",
           "imageWidth": 76
         }
       ]
@@ -50,6 +50,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "c6773f48-6667-4f69-9056-4925d8847905"
+      }
     }
   }
 }
