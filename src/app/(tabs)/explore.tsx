@@ -2,7 +2,6 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -14,7 +13,11 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AddSongForm } from "@/components/add-song-form";
+import {
+  SongFormModal,
+  type SongFormModalHandle,
+} from "@/components/song-form-modal";
+import { SongFileActions } from "@/components/song-file-actions";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { WebBadge } from "@/components/web-badge";
@@ -30,9 +33,8 @@ function getSongGroupLetter(title: string) {
 export default function ExploreScreen() {
   const [query, setQuery] = useState("");
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
-  const [isFormModalVisible, setIsFormModalVisible] = useState(false);
-  const [editingSong, setEditingSong] = useState<Song | null>(null);
   const [actionSong, setActionSong] = useState<Song | null>(null);
+  const songFormRef = useRef<SongFormModalHandle | null>(null);
   const listRef = useRef<ScrollViewInstance | null>(null);
   const sectionOffsets = useRef<Partial<Record<string, number>>>({});
   const { songs, deleteSong } = useSongs();
@@ -67,25 +69,11 @@ export default function ExploreScreen() {
     }
   }
 
-  function openAddModal() {
-    setEditingSong(null);
-    setIsFormModalVisible(true);
-  }
-
-  function openEditModal(song: Song) {
-    setActionSong(null);
-    setEditingSong(song);
-    setIsFormModalVisible(true);
-  }
-
-  function closeFormModal() {
-    setIsFormModalVisible(false);
-    setEditingSong(null);
-  }
-
-  function handleDeleteSong(song: Song) {
-    deleteSong(song.id);
-    setActionSong(null);
+  async function handleDeleteSong(song: Song) {
+    const result = await deleteSong(song.id);
+    if (result.ok) {
+      setActionSong(null);
+    }
   }
 
   return (
@@ -93,11 +81,12 @@ export default function ExploreScreen() {
       <SafeAreaView style={styles.safeArea}>
         <ThemedView style={styles.content}>
           <ThemedView style={styles.header}>
-            <ThemedText type="subtitle">Jelajahi lagu</ThemedText>
+            <ThemedText type="subtitle">Jelajahi</ThemedText>
             <ThemedText themeColor="textSecondary">
-              Cari lagu langgam berdasarkan judul.
+              Temukan lagu langgam favoritmu.
             </ThemedText>
           </ThemedView>
+          <SongFileActions />
 
           <ThemedView type="backgroundElement" style={styles.searchBar}>
             <TextInput
@@ -228,7 +217,7 @@ export default function ExploreScreen() {
       <Pressable
         accessibilityLabel="Tambah lagu"
         accessibilityRole="button"
-        onPress={openAddModal}
+        onPress={() => songFormRef.current?.openAdd()}
         style={({ pressed }) => [
           styles.fab,
           {
@@ -244,55 +233,6 @@ export default function ExploreScreen() {
           tintColor="#FFFFFF"
         />
       </Pressable>
-
-      <Modal
-        animationType="fade"
-        onRequestClose={closeFormModal}
-        transparent
-        visible={isFormModalVisible}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={styles.modalBackdrop}
-        >
-          <Pressable
-            accessibilityLabel="Tutup form lagu"
-            onPress={closeFormModal}
-            style={StyleSheet.absoluteFill}
-          />
-          <ThemedView style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <ThemedText type="default">
-                {editingSong ? "Edit lagu" : "Tambah judul lagu"}
-              </ThemedText>
-              <Pressable
-                accessibilityLabel="Tutup"
-                accessibilityRole="button"
-                onPress={closeFormModal}
-                style={({ pressed }) => [
-                  styles.closeButton,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <ThemedText type="small" themeColor="textSecondary">
-                  Tutup
-                </ThemedText>
-              </Pressable>
-            </View>
-
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              <AddSongForm
-                initialSong={editingSong}
-                onSuccess={closeFormModal}
-                showHeading={false}
-              />
-            </ScrollView>
-          </ThemedView>
-        </KeyboardAvoidingView>
-      </Modal>
 
       <Modal
         animationType="fade"
@@ -319,7 +259,12 @@ export default function ExploreScreen() {
                 <Pressable
                   accessibilityLabel={`Edit ${actionSong.title}`}
                   accessibilityRole="button"
-                  onPress={() => openEditModal(actionSong)}
+                  onPress={() => {
+                    if (actionSong) {
+                      setActionSong(null);
+                      songFormRef.current?.openEdit(actionSong);
+                    }
+                  }}
                   style={({ pressed }) => [pressed && styles.pressed]}
                 >
                   <ThemedView
@@ -338,7 +283,7 @@ export default function ExploreScreen() {
                 <Pressable
                   accessibilityLabel={`Hapus ${actionSong.title}`}
                   accessibilityRole="button"
-                  onPress={() => handleDeleteSong(actionSong)}
+                  onPress={() => void handleDeleteSong(actionSong)}
                   style={({ pressed }) => [pressed && styles.pressed]}
                 >
                   <ThemedView
@@ -374,6 +319,8 @@ export default function ExploreScreen() {
           )}
         </View>
       </Modal>
+
+      <SongFormModal ref={songFormRef} />
     </ThemedView>
   );
 }
@@ -490,24 +437,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: Spacing.four,
     backgroundColor: "rgba(0, 0, 0, 0.45)",
-  },
-  modalCard: {
-    width: "100%",
-    maxWidth: MaxContentWidth,
-    maxHeight: "85%",
-    alignSelf: "center",
-    borderRadius: Spacing.three,
-    padding: Spacing.three,
-    gap: Spacing.three,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  closeButton: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.two,
   },
   actionCard: {
     width: "100%",

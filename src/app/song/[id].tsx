@@ -1,8 +1,10 @@
 import { Stack, useLocalSearchParams, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useEffect } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { SongChordSheet } from "@/components/song-chord-sheet";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
@@ -11,10 +13,22 @@ import { useTheme } from "@/hooks/use-theme";
 
 export default function SongDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getSongById } = useSongs();
+  const { getSongById, isLoading, markSongSelected } = useSongs();
   const theme = useTheme();
   const songId = Array.isArray(id) ? id[0] : id;
   const song = songId ? getSongById(songId) : undefined;
+
+  useEffect(() => {
+    if (!songId || isLoading) {
+      return;
+    }
+
+    void markSongSelected(songId).then((result) => {
+      if (!result.ok) {
+        console.error("Tidak dapat mencatat lagu terakhir dibuka.", result.error);
+      }
+    });
+  }, [isLoading, markSongSelected, songId]);
 
   if (!song) {
     return (
@@ -67,17 +81,24 @@ export default function SongDetailScreen() {
                 size={18}
                 tintColor={theme.text}
               />
-              <ThemedText type="smallBold">Not musik</ThemedText>
+              <ThemedText type="smallBold">Chord sheet</ThemedText>
             </View>
 
-            <ThemedView style={styles.sectionBody}>
-              <ThemedText
-                type="default"
-                themeColor={song.notes ? "text" : "textSecondary"}
-              >
-                {song.notes || "Belum ada not musik hasil scan."}
-              </ThemedText>
-            </ThemedView>
+            {song.lyrics !== undefined || song.chords?.length ? (
+              <SongChordSheet
+                chords={song.chords ?? []}
+                lyrics={song.lyrics ?? ""}
+              />
+            ) : (
+              <ThemedView style={styles.sectionBody}>
+                <ThemedText
+                  type="default"
+                  themeColor={song.notes ? "text" : "textSecondary"}
+                >
+                  {song.notes || "Belum ada chord sheet manual."}
+                </ThemedText>
+              </ThemedView>
+            )}
           </ThemedView>
         </View>
       </ScrollView>

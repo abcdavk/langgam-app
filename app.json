@@ -26,6 +26,19 @@
     "plugins": [
       "expo-router",
       [
+        "expo-file-system",
+        {
+          "enableFileSharing": true,
+          "supportsOpeningDocumentsInPlace": true
+        }
+      ],
+      [
+        "expo-usb-serial",
+        {
+          "autoLaunchOnConnect": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",

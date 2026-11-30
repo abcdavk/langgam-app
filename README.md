@@ -25,6 +25,36 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## USB serial (Arduino Uno R3)
+
+USB serial is supported on Android with a USB OTG cable. It requires a native development build; Expo Go, iOS, and web are not supported. Build the Android app with `npx expo run:android` or an EAS development build, then use the **Hubungkan** tab to scan for the board and grant USB access.
+
+The connection uses 9600 baud, so the Arduino sketch should initialize serial with `Serial.begin(9600)` and send data with `Serial.print` or `Serial.println`.
+
+## Song storage and JSON format
+
+The app stores its song list in a versioned, human-readable `songs.json` file in the app's private documents directory. Web builds use browser local storage. Songs are saved before changes appear in the list, so failed writes are reported instead of silently losing edits.
+
+The JSON contains a `version` and a `songs` array. Each song has an `id`, `title`, optional `lyrics` and `notes`, and optional `chords` entries with a character `position` and chord `name`:
+
+```json
+{
+  "version": 1,
+  "songs": [
+    {
+      "id": "song-123",
+      "title": "Bengawan Solo",
+      "lyrics": "Bengawan Solo\nRiwayatmu ini",
+      "chords": [{ "position": 0, "name": "Am" }]
+    }
+  ]
+}
+```
+
+Chord positions are zero-based character offsets in the lyrics. Importing a valid file replaces the current song list after confirmation.
+
+Private app storage does not require broad file permissions. Use **Ekspor JSON** to choose a folder through the system picker, or **Impor JSON** to select a file. On iOS, the app's documents directory is also available in Files.
+
 ## Get a fresh project
 
 When you're ready, run:
