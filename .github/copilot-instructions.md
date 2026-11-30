@@ -64,6 +64,13 @@ targeted validation before relying on any status described as historical.
   the Windows path limit. `plugins/with-windows-cmake-object-paths.js` applies
   only on Windows and sets `expo.android.cmakeObjectPathMax` to `0`; it is
   registered in `app.json` so the setting survives native prebuilds.
+- If a Windows Android build fails because Gradle cannot resolve the Android SDK
+  path, ensure `android/local.properties` exists and points to the SDK installed
+  on that machine (for example, `sdk.dir=C:/Users/<username>/AppData/Local/Android/Sdk`).
+  Ask the developer/Codebase agent to replace `<username>` with the current
+  Windows username and adjust the path if needed. Use forward slashes or properly
+  escaped backslashes; this machine-specific file is ignored by Git and must not
+  be committed.
 - In the reviewed session, local `expo run:android` / debug APK generation
   succeeded after that plugin was applied. This is a historical result, not a
   guarantee that the current checkout builds.
