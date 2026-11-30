@@ -2,12 +2,17 @@
 
 Langgam adalah aplikasi mobile untuk membaca dan mengedit notasi gamelan dengan mudah. Langgam juga dapat terhubung dengan Arduino Shield Piezo yang didukung.
 
+Aplikasi ditargetkan khusus untuk **Android**.
+
 ## Untuk Pengembang
+
+### Via Expo Go
 
 1. Instal dependensi
 
    ```bash
    npm install
+   npm run postinstall
    ```
 
 2. Jalankan aplikasi
@@ -22,6 +27,66 @@ Opsi untuk menjalankan aplikasi selama pengembangan:
 - [Emulator Android](https://docs.expo.dev/workflow/android-studio-emulator/)
 - [Simulator iOS](https://docs.expo.dev/workflow/ios-simulator/)
 - [Expo Go](https://expo.dev/go)
+
+### Via usb debugging
+
+> **Sebelum memulai**
+> Metode ini memerlukan:
+>
+> - JDK 17
+> - Android SDK
+> - Android Platform Tools
+>
+> ---
+>
+> Pada folder `android` buat file bernama `local.properties`
+> Lalu isi dengan
+>
+> ```
+> sdk.dir=C:/Users/(USERNAME)/AppData/Local/Android/Sdk
+> ```
+>
+> Ganti `(USERNAME)` sesuai dengan workspace mu.
+
+Metode ini digunakan jika diperlukan debugging pada fitur yang berkaitan native android (USB Serial).
+
+```
+npm run android
+```
+
+**Variant:**
+
+1. Debug mode
+
+   ```bash
+   npx expo run:android --variant debug
+   ```
+
+2. Debug Optimized
+
+   ```bash
+   npx expo run:android --variant debugOptimized
+   ```
+
+3. Release
+
+   ```bash
+   npx expo run:android --variant release
+   ```
+
+### Build local
+
+```
+eas build --local
+```
+
+Hanya mendukung macOS dan Linux
+
+### Build dengan server Expo
+
+```
+expo build
+```
 
 ## Serial USB (Arduino Uno R3)
 
