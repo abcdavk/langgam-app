@@ -254,6 +254,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   chordEntry: {
+    marginTop: Spacing.two,
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.two,

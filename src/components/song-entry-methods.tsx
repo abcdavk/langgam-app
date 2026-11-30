@@ -17,7 +17,7 @@ export function SongEntryMethods() {
       <View style={styles.options}>
         <Pressable
           accessibilityHint="Menampilkan keterangan fitur dummy"
-          accessibilityLabel="Scan lagu, fitur dummy"
+          accessibilityLabel="Scan lagu"
           accessibilityRole="button"
           accessibilityState={{ selected: showScanNotice }}
           onPress={() => setShowScanNotice((visible) => !visible)}
@@ -40,9 +40,6 @@ export function SongEntryMethods() {
               <ThemedText type="smallBold" themeColor="textSecondary">
                 Scan lagu
               </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                Fitur dummy
-              </ThemedText>
             </View>
           </ThemedView>
         </Pressable>
@@ -58,7 +55,7 @@ export function SongEntryMethods() {
       {showScanNotice && (
         <ThemedView type="backgroundElement" style={styles.dummyNotice}>
           <ThemedText type="small" themeColor="textSecondary">
-            Pemindaian lagu masih fitur dummy. Gunakan metode Manual untuk
+            Pemindaian lagu belum tersedia. Gunakan metode Manual untuk
             menambahkan lagu.
           </ThemedText>
         </ThemedView>
@@ -97,6 +94,7 @@ const styles = StyleSheet.create({
   dummyNotice: {
     padding: Spacing.two,
     borderRadius: Spacing.two,
+    marginTop: Spacing.three,
   },
   pressed: {
     opacity: 0.7,
