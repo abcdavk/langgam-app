@@ -50,7 +50,7 @@ function confirmDeleteSong(title: string) {
 export default function SongDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { deleteSong, getSongById, isLoading, markSongSelected } = useSongs();
-  const { connection, sendData } = useUsbSerial();
+  const { connection, sendSequence } = useUsbSerial();
   const theme = useTheme();
   const songFormRef = useRef<SongFormModalHandle | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -89,7 +89,7 @@ export default function SongDetailScreen() {
     setIsUploading(true);
     setActionMessage(null);
     try {
-      await sendData(notation);
+      await sendSequence(notation);
       setActionMessage({
         text: `${notation.length} angka notasi berhasil dikirim.`,
       });

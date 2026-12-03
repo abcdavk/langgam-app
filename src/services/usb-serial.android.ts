@@ -5,6 +5,9 @@ import {
   type UsbSerialDevice,
 } from "@/services/usb-serial";
 
+const MAX_SEQUENCE_CHUNK_SIZE = 32;
+const MAX_SEQUENCE_SIZE = 128;
+
 const usbSerialModule: typeof import("react-native-usb-serialport-for-android") | null =
   NativeModules.UsbSerialportForAndroid
     // The package calls getConstants() at import time, so load it only when linked.
@@ -45,20 +48,40 @@ export async function connectUsbDevice(
         listener(bytes);
       });
     },
-    async sendData(data) {
-      if (data.length === 0) {
+    async sendSequence(sequence) {
+      if (sequence.length === 0) {
         throw new Error("Tidak ada angka notasi untuk dikirim.");
       }
 
-      const hexData = data
-        .map((value) => {
-          if (!Number.isInteger(value) || value < 0 || value > 255) {
-            throw new RangeError(`Nilai serial di luar rentang byte: ${value}`);
-          }
-          return value.toString(16).padStart(2, "0");
-        })
-        .join("");
-      await serial.send(hexData);
+      if (sequence.length > MAX_SEQUENCE_SIZE) {
+        throw new RangeError(
+          `Urutan maksimal ${MAX_SEQUENCE_SIZE} angka untuk satu permainan.`,
+        );
+      }
+
+      for (const value of sequence) {
+        if (!Number.isInteger(value) || value < 1 || value > 7) {
+          throw new RangeError(
+            `Nilai urutan harus berupa angka bulat dari 1 sampai 7: ${value}`,
+          );
+        }
+      }
+
+      for (
+        let offset = 0;
+        offset < sequence.length;
+        offset += MAX_SEQUENCE_CHUNK_SIZE
+      ) {
+        const chunk = sequence.slice(
+          offset,
+          offset + MAX_SEQUENCE_CHUNK_SIZE,
+        );
+        const command = offset === 0 ? "sequence" : "seqappend";
+        const line = `${command} "${chunk.join(",")}"\n`;
+        await serial.send(encodeAsciiAsHex(line));
+      }
+
+      await serial.send(encodeAsciiAsHex("seqplay\n"));
     },
     async disconnect() {
       await serial.close();
@@ -74,4 +97,10 @@ function getUsbSerialModule() {
   }
 
   return usbSerialModule;
+}
+
+function encodeAsciiAsHex(text: string) {
+  return Array.from(text, (character) =>
+    character.charCodeAt(0).toString(16).padStart(2, "0"),
+  ).join("");
 }

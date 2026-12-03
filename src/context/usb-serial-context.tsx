@@ -15,7 +15,7 @@ type UsbSerialContextValue = {
   receivedData: string;
   attachConnection: (connection: UsbSerialConnection) => void;
   disconnect: () => Promise<void>;
-  sendData: (data: readonly number[]) => Promise<void>;
+  sendSequence: (sequence: readonly number[]) => Promise<void>;
 };
 
 const UsbSerialContext = createContext<UsbSerialContextValue | null>(null);
@@ -62,13 +62,13 @@ export function UsbSerialProvider({ children }: PropsWithChildren) {
     await activeConnection.disconnect();
   }, []);
 
-  const sendData = useCallback(async (data: readonly number[]) => {
+  const sendSequence = useCallback(async (sequence: readonly number[]) => {
     const activeConnection = connectionRef.current;
     if (!activeConnection) {
       throw new Error("Arduino belum terhubung.");
     }
 
-    await activeConnection.sendData(data);
+    await activeConnection.sendSequence(sequence);
   }, []);
 
   useEffect(
@@ -94,7 +94,7 @@ export function UsbSerialProvider({ children }: PropsWithChildren) {
         receivedData,
         attachConnection,
         disconnect,
-        sendData,
+        sendSequence,
       }}
     >
       {children}
